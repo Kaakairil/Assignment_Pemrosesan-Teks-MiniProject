@@ -263,6 +263,27 @@ Pengamatan dari contoh kesalahan:
    sudah stabil.
 7. **Klaim jumlah ending GTA 6 tidak diverifikasi** (`TODO_VERIFIKASI`)
    dan tidak dipakai sebagai dasar label.
+8. **Alternatif split acak 70/30 dipertimbangkan dan ditolak.** Selama
+   penyusunan laporan, dipertimbangkan pembagian acak 70% latih / 30% uji.
+   Keputusan tetap memakai split per video didasarkan pada perbandingan
+   berikut:
+
+   | Aspek | Split per video (dipakai) | Split acak 70/30 (ditolak) |
+   |---|---|---|
+   | Proporsi data | 2.126 / 539 / 897 (latih/val/uji) | ±2.794 / 1.198 (latih/uji, tanpa val terpisah) |
+   | Total data | 3.562 (semua dipakai) | 3.562 (semua dipakai) |
+   | Kebocoran antar split | Tidak ada — episode uji (#11) berbeda dari latih | Ada — komentar episode lanjutan yang membahas episode sebelumnya bisa muncul di latih dan uji sekaligus |
+   | Validitas | Model belajar deteksi spoiler pada episode yang belum pernah dilihat | Model hafal pola kanal/episode; F1 berpotensi overestimate |
+   | Konsistensi tata kelola | Sesuai dokumen proyek bagian 2 (split FINAL) | Melanggar aturan leakage; preseden hasil lama (F1 0,667) dibuang justru karena masalah serupa |
+   | Selisih 7.000/3.000 | — | Tidak tercapai: total komentar hanya 3.992; 70/30 = ±2.794/1.198 |
+   | Cara mencapai 7.000/3.000 | — | Perlu tarik komentar tambahan (--maks lebih besar) + pelabelan manual ulang seluruh tambahan |
+
+   Alasan tambahan: data uji sudah dievaluasi satu kali (Bagian 5).
+   Mengganti split setelah melihat hasil uji berarti memilih split
+   berdasarkan kinerja pada data uji — bentuk seleksi pada data uji yang
+   dilarang dokumen proyek. Skema 70/30 dengan seluruh 10.000 data tetap
+   menjadi saran kerja lanjutan (Bagian 10, poin 4): kumpulkan lebih
+   dalam per episode, label manual, lalu bandingkan ulang.
 
 ## 9. Etika
 
