@@ -139,6 +139,16 @@ dari HASH_SALT + channel id, 16 karakter).
   rata-rata ± simpangan baku antar tiga seed (42/43/44); tidak ada prediksi
   gabungan seed dan tidak ada seed dipilih berdasarkan data uji. McNemar
   dijalankan per seed.
+- **2026-12-01 — Split per video dipertahankan (dipertimbangkan 70/30 acak).**
+  Muncul kebimbangan apakah split acak 70/30 (train/test) lebih baik.
+  Diputuskan tetap pakai split per video (latih #1–8, val #9–10, uji #11).
+  Alasan: (1) total data hanya 3.992 — 70/30 menghasilkan ±2.794/1.198,
+  bukan 7.000/3.000; (2) split acak membuat komentar episode lanjutan yang
+  membahas episode sebelumnya bocor antar split — model hafal pola kanal,
+  bukan belajar deteksi spoiler; (3) data uji sudah dievaluasi sekali,
+  mengganti split setelah melihat hasil berarti seleksi pada data uji —
+  penyimpangan yang sama yang membuat hasil lama tidak valid. Kebimbangan
+  dicatat sebagai keterbatasan (laporan §8).
 - **numpy 2.x:** templat `requirements.txt` awal proyek memakai `numpy==1.*`,
   tetapi pyarrow/datasets modern butuh numpy≥2 — dinaikkan ke `numpy==2.*`.
 - **Beberapa video:** rancangan awal menyebut satu video, tetapi saya memberikan
