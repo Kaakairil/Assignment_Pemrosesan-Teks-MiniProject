@@ -243,6 +243,27 @@ good ending", "keep robbery under 2jt for good ending") are spoilers.
    distribution still evolving.
 7. Number of GTA 6 endings: unverifiable community claim
    (`TODO_VERIFIKASI`); never used as a labeling basis.
+8. **A random 70/30 split was considered and rejected.** During report
+   writing, a random 70% train / 30% test split was considered as an
+   alternative. The video-based split was retained, based on the
+   comparison below:
+
+   | Aspect | Video-based split (used) | Random 70/30 split (rejected) |
+   |---|---|---|
+   | Proportions | 2,126 / 539 / 897 (train/val/test) | ~2,794 / 1,198 (train/test, no separate val) |
+   | Total data | 3,562 (all used) | 3,562 (all used) |
+   | Leakage between splits | None — test episode (#11) unseen at training | Present — later-episode comments discussing earlier episodes can appear in both train and test |
+   | Validity | Model learns spoiler detection on unseen episodes | Model memorizes channel/episode patterns; F1 likely overestimated |
+   | Governance consistency | Matches project doc section 2 (FINAL split) | Violates leakage rule; the old results (F1 0.667) were discarded for similar reasons |
+   | The 7,000/3,000 target | — | Unreachable: total is only 3,992 comments; 70/30 gives ~2,794/1,198 |
+   | How to reach 7,000/3,000 | — | Would require deeper per-episode pulls (--maks higher) + manual labeling of all additions |
+
+   Additional reason: the test set has already been evaluated once
+   (§4). Changing the split after seeing test results amounts to
+   selecting a split based on test performance — the same form of test
+   selection the project doc prohibits. A 70/30 split over a full
+   10,000-comment dataset remains future work (§9, item 4): deeper
+   collection, manual labeling, then re-comparison.
 
 ## 8. Ethics
 
