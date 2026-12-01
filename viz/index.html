@@ -1,0 +1,734 @@
+<!DOCTYPE html>
+<html lang="id">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Visualisasi Proyek Deteksi Spoiler GTA 6</title>
+<style>
+:root {
+  color-scheme: light;
+  --surface-1: #fcfcfb;
+  --surface-2: #f4f3f0;
+  --text-primary: #0b0b0b;
+  --text-secondary: #52514e;
+  --text-muted: #8a8880;
+  --hairline: #e5e4e0;
+  --series-1: #2a78d6;  /* Metode A */
+  --series-2: #eb6834;  /* Metode B */
+  --series-3: #1baf7a;  /* label 1 / lainnya */
+  --seq-100: #cde2fb; --seq-300: #6da7ec; --seq-450: #2a78d6; --seq-600: #184f95; --seq-700: #0d366b;
+}
+@media (prefers-color-scheme: dark) {
+  :root:where(:not([data-theme="light"])) {
+    color-scheme: dark;
+    --surface-1: #1a1a19; --surface-2: #242423;
+    --text-primary: #ffffff; --text-secondary: #c3c2b7; --text-muted: #8a8880;
+    --hairline: #3a3a38;
+    --series-1: #3987e5; --series-2: #d95926; --series-3: #199e70;
+    --seq-100: #0d366b; --seq-300: #1c5cab; --seq-450: #2a78d6; --seq-600: #5598e7; --seq-700: #cde2fb;
+  }
+}
+:root[data-theme="dark"] {
+  color-scheme: dark;
+  --surface-1: #1a1a19; --surface-2: #242423;
+  --text-primary: #ffffff; --text-secondary: #c3c2b7; --text-muted: #8a8880;
+  --hairline: #3a3a38;
+  --series-1: #3987e5; --series-2: #d95926; --series-3: #199e70;
+  --seq-100: #0d366b; --seq-300: #1c5cab; --seq-450: #2a78d6; --seq-600: #5598e7; --seq-700: #cde2fb;
+}
+* { box-sizing: border-box; }
+body {
+  margin: 0; background: var(--surface-2); color: var(--text-primary);
+  font: 14px/1.5 -apple-system, "Segoe UI", Roboto, sans-serif;
+}
+.wrap { max-width: 1080px; margin: 0 auto; padding: 24px 16px 64px; }
+h1 { font-size: 22px; font-weight: 650; margin: 8px 0 2px; }
+.sub { color: var(--text-secondary); margin: 0 0 20px; }
+.kpi-row { display: grid; grid-template-columns: repeat(auto-fit, minmax(150px, 1fr)); gap: 12px; margin-bottom: 16px; }
+.tile { background: var(--surface-1); border-radius: 10px; padding: 14px 16px; }
+.tile .label { font-size: 12px; color: var(--text-secondary); }
+.tile .value { font-size: 26px; font-weight: 600; margin-top: 2px; font-variant-numeric: tabular-nums; }
+.tile .note { font-size: 11px; color: var(--text-muted); margin-top: 2px; }
+.card { background: var(--surface-1); border-radius: 10px; padding: 18px 20px; margin-bottom: 16px; }
+.card h2 { font-size: 15px; font-weight: 650; margin: 0 0 2px; }
+.card .desc { font-size: 12.5px; color: var(--text-secondary); margin: 0 0 14px; }
+.legend { display: flex; gap: 16px; flex-wrap: wrap; font-size: 12px; color: var(--text-secondary); margin-bottom: 12px; }
+.legend .key { display: inline-flex; align-items: center; gap: 6px; }
+.legend .swatch { width: 12px; height: 12px; border-radius: 3px; }
+.legend .linekey { width: 16px; height: 2px; border-radius: 1px; }
+svg { display: block; width: 100%; height: auto; }
+svg text { font-family: inherit; }
+.bar { transition: opacity .15s; cursor: default; }
+.bar:hover { opacity: .8; }
+.tooltip {
+  position: fixed; pointer-events: none; z-index: 10; display: none;
+  background: var(--surface-1); color: var(--text-primary);
+  border: 1px solid var(--hairline); border-radius: 8px; padding: 8px 10px;
+  font-size: 12px; box-shadow: 0 4px 14px rgba(0,0,0,.12); max-width: 280px;
+}
+.tooltip .v { font-weight: 600; font-variant-numeric: tabular-nums; }
+.tooltip .s { color: var(--text-secondary); }
+table.view { width: 100%; border-collapse: collapse; font-size: 12.5px; margin-top: 12px; font-variant-numeric: tabular-nums; }
+table.view th, table.view td { text-align: left; padding: 5px 8px; border-bottom: 1px solid var(--hairline); }
+table.view th { color: var(--text-secondary); font-weight: 600; }
+table.view td.num { text-align: right; }
+footer { color: var(--text-muted); font-size: 11.5px; margin-top: 8px; }
+[hidden] { display: none !important; }
+.btn { background: var(--surface-1); color: var(--text-secondary); border: 1px solid var(--hairline); border-radius: 6px; font-size: 11.5px; padding: 3px 10px; cursor: pointer; margin-bottom: 8px; }
+</style>
+</head>
+<body>
+<div class="wrap">
+  <h1>Deteksi Spoiler Komentar Replay GTA 6 — Windah Basudara</h1>
+  <p class="sub">Metode A (TF-IDF + LogReg) vs Metode B (IndoBERT) · 11 episode · 3.562 komentar berlabel · Data uji dievaluasi sekali</p>
+
+  <div class="kpi-row">
+    <div class="tile"><div class="label">Komentar mentah</div><div class="value">4.007</div><div class="note">41 halaman API, 11 video</div></div>
+    <div class="tile"><div class="label">Setelah dedup &amp; bersih</div><div class="value">3.992</div><div class="note">0 duplikat</div></div>
+    <div class="tile"><div class="label">Label final</div><div class="value">3.562</div><div class="note">45 ambigu dibuang</div></div>
+    <div class="tile"><div class="label">Spoiler</div><div class="value">92</div><div class="note">2,6% — ekstrem tak seimbang</div></div>
+    <div class="tile"><div class="label">Kappa Cohen</div><div class="value">0,740</div><div class="note">awal 0,580 → revisi 3 → lulus</div></div>
+    <div class="tile"><div class="label">F1 spoiler uji</div><div class="value">A 0,395 · B 0,435</div><div class="note">B ± 0,120 antar seed — selisih tak terdeteksi</div></div>
+  </div>
+
+  <!-- ============ 1. Alur pipeline ============ -->
+  <div class="card">
+    <h2>1 · Alur data pipeline</h2>
+    <p class="desc">Dari 4.007 komentar mentah menjadi 2.126 latih / 539 validasi / 897 uji.</p>
+    <svg id="flow" viewBox="0 0 1040 150" role="img" aria-label="Alur pipeline: 4007 mentah, 3992 bersih, 3607 lembar label, 3562 final, 3064 latih+val, 897 uji"></svg>
+  </div>
+
+  <!-- ============ 2. Komentar per episode ============ -->
+  <div class="card">
+    <h2>2 · Komentar per episode &amp; peran split</h2>
+    <p class="desc">±300 komentar per episode (uji #11 menangkap 995 — live terakhir). Warna = peran split per video.</p>
+    <div class="legend">
+      <span class="key"><span class="swatch" style="background:var(--series-1)"></span>Latih (#1–8)</span>
+      <span class="key"><span class="swatch" style="background:var(--series-3)"></span>Validasi (#9–10)</span>
+      <span class="key"><span class="swatch" style="background:var(--series-2)"></span>Uji (#11)</span>
+    </div>
+    <svg id="pervid" viewBox="0 0 1040 300" role="img" aria-label="Batang horizontal komentar per episode"></svg>
+    <table class="view" id="pervid-table"></table>
+  </div>
+
+  <!-- ============ 3. Split & label ============ -->
+  <div class="card">
+    <h2>3 · Komposisi split dan kelas label</h2>
+    <p class="desc">Baris per split, dipecah kelas label (stacked, dengan celah 2px). Spoiler 2,4–3,7% di setiap split.</p>
+    <div class="legend">
+      <span class="key"><span class="swatch" style="background:var(--seq-300)"></span>Bukan spoiler (0)</span>
+      <span class="key"><span class="swatch" style="background:var(--series-2)"></span>Spoiler (1)</span>
+    </div>
+    <svg id="splits" viewBox="0 0 1040 170" role="img" aria-label="Stacked bar split per kelas"></svg>
+    <table class="view" id="splits-table"></table>
+  </div>
+
+  <!-- ============ 4. F1 per seed + CI ============ -->
+  <div class="card">
+    <h2>4 · F1 spoiler pada data uji — A vs B, CI 95% bootstrap</h2>
+    <p class="desc">Kedua CI tumpang tindih dan selisih (0,040) lebih kecil dari simpangan baku antar seed B (0,120) → perbedaan tidak terdeteksi.</p>
+    <div class="legend">
+      <span class="key"><span class="swatch" style="background:var(--series-1)"></span>Metode A</span>
+      <span class="key"><span class="swatch" style="background:var(--series-2)"></span>Metode B (mean 3 seed)</span>
+      <span class="key"><span class="linekey" style="background:var(--text-secondary)"></span>CI 95% bootstrap</span>
+      <span class="key"><span class="swatch" style="background:var(--text-primary); width:7px; height:7px; border-radius:50%"></span>B per seed</span>
+    </div>
+    <svg id="f1ci" viewBox="0 0 1040 330" role="img" aria-label="F1 dengan CI per metode"></svg>
+    <table class="view" id="f1ci-table"></table>
+  </div>
+
+  <!-- ============ 5. Precision vs recall ============ -->
+  <div class="card">
+    <h2>5 · Trade-off precision vs recall kelas spoiler</h2>
+    <p class="desc">A: recall-tinggi (0,773) precision-rendah (0,266) — menemukan banyak, salah menandai banyak. B: sebaliknya, bervariasi per seed.</p>
+    <div class="legend">
+      <span class="key"><span class="swatch" style="background:var(--series-1)"></span>Metode A</span>
+      <span class="key"><span class="swatch" style="background:var(--series-2)"></span>Metode B (mean)</span>
+      <span class="key"><span class="swatch" style="background:var(--series-2); width:7px; height:7px; border-radius:50%"></span>B per seed</span>
+    </div>
+    <svg id="pr" viewBox="0 0 1040 320" role="img" aria-label="Bar precision dan recall per metode"></svg>
+  </div>
+
+  <!-- ============ 6. Confusion matrix ============ -->
+  <div class="card">
+    <h2>6 · Confusion matrix pada data uji (897 baris, 22 spoiler)</h2>
+    <p class="desc">A: 5 FN / 47 FP. B seed 42: 17 FN / 2 FP; seed 43: 10 FN / 8 FP; seed 44: 15 FN / 10 FP.</p>
+    <div id="cm-grid" style="display:grid; grid-template-columns:repeat(auto-fit,minmax(200px,1fr)); gap:14px;"></div>
+  </div>
+
+  <!-- ============ 7. Analisis kesalahan ============ -->
+  <div class="card">
+    <h2>7 · Analisis kesalahan — pola dan jenis galat (64 baris)</h2>
+    <p class="desc">Review manual satu per satu oleh pemilik proyek. Galat label (5) tidak dihitung kegagalan model.</p>
+    <div class="legend">
+      <span class="key"><span class="swatch" style="background:var(--seq-450)"></span>Galat model</span>
+      <span class="key"><span class="swatch" style="background:var(--series-2)"></span>Galat label</span>
+    </div>
+    <svg id="pola" viewBox="0 0 1040 240" role="img" aria-label="Stacked bar pola kesalahan per jenis galat"></svg>
+    <table class="view" id="pola-table"></table>
+  </div>
+
+  <!-- ============ 8. Split decision ============ -->
+  <div class="card">
+    <h2>8 · Keputusan split: per video vs acak 70/30</h2>
+    <p class="desc">Split acak 70/30 dipertimbangkan dan ditolak. Total data 3.992 → 70/30 hanya ±2.794/1.198, bukan 7.000/3.000; dan split acak memicu kebocoran antar episode.</p>
+    <svg id="splitdec" viewBox="0 0 1040 250" role="img" aria-label="Perbandingan dua skema split"></svg>
+  </div>
+
+  <footer>Sumber: hasil/metrik.csv · metrik_metode_b_seeds.csv · bootstrap_ci.csv · mcnemar.txt · analisis_kesalahan.csv · data/labeled/*.csv — proyek Pemrosesan Teks, semester 5, 2026.</footer>
+</div>
+<div class="tooltip" id="tip"></div>
+
+<script>
+const $ = id => document.getElementById(id);
+const tip = $('tip');
+function showTip(evt, html) {
+  tip.textContent = '';
+  html.forEach(([v, s]) => {
+    if (v !== null) { const d = document.createElement('div'); d.className='v'; d.textContent = v; tip.appendChild(d); }
+    if (s !== null) { const d = document.createElement('div'); d.className='s'; d.textContent = s; tip.appendChild(d); }
+  });
+  tip.hidden = false;
+  const pad = 12;
+  let x = evt.clientX + pad, y = evt.clientY + pad;
+  const r = tip.getBoundingClientRect();
+  if (x + r.width > innerWidth - 8) x = evt.clientX - r.width - pad;
+  if (y + r.height > innerHeight - 8) y = evt.clientY - r.height - pad;
+  tip.style.left = x + 'px'; tip.style.top = y + 'px';
+}
+function hideTip() { tip.hidden = true; }
+function attach(el, html) {
+  el.addEventListener('pointermove', e => showTip(e, html));
+  el.addEventListener('pointerleave', hideTip);
+}
+const fmt = n => n.toLocaleString('id-ID');
+const css = v => getComputedStyle(document.documentElement).getPropertyValue(v).trim();
+
+/* ---------- 1. Flow ---------- */
+(function() {
+  const stages = [
+    ['4.007', 'Komentar mentah', '41 halaman API'],
+    ['3.992', 'Setelah dedup', 'bersih, 0 duplikat'],
+    ['3.607', 'Lembar label', 'dibagikan ke pelabel'],
+    ['3.562', 'Label final', '45 ambigu dibuang'],
+    ['2.665', 'Latih + val', 'split per video'],
+    ['897', 'Uji (#11)', '22 spoiler'],
+  ];
+  const svg = $('flow'); const W = 1040, H = 150;
+  const bw = 150, gap = (W - stages.length*bw) / (stages.length - 1) - 10;
+  const maxV = 4007;
+  const ns = 'http://www.w3.org/2000/svg';
+  stages.forEach((s, i) => {
+    const x = i * (bw + gap + 10);
+    const v = parseFloat(s[0].replace('.', ''));
+    const h = Math.max(14, 60 * v / maxV);
+    const y = 92 - h;
+    const g = document.createElementNS(ns, 'g');
+    const rect = document.createElementNS(ns, 'rect');
+    rect.setAttribute('x', x); rect.setAttribute('y', y);
+    rect.setAttribute('width', bw); rect.setAttribute('height', h); rect.setAttribute('rx', 4);
+    rect.setAttribute('fill', css('--seq-600'));
+    rect.classList.add('bar');
+    attach(rect, [[s[0] + ' komentar', null], [s[1] + ' — ' + s[2], null]]);
+    g.appendChild(rect);
+    const val = document.createElementNS(ns, 'text');
+    val.setAttribute('x', x + bw/2); val.setAttribute('y', y - 6);
+    val.setAttribute('text-anchor', 'middle'); val.setAttribute('fill', css('--text-primary'));
+    val.setAttribute('font-size', '13'); val.setAttribute('font-weight', '600');
+    val.textContent = s[0];
+    const lab = document.createElementNS(ns, 'text');
+    lab.setAttribute('x', x + bw/2); lab.setAttribute('y', 112);
+    lab.setAttribute('text-anchor', 'middle'); lab.setAttribute('fill', css('--text-secondary'));
+    lab.setAttribute('font-size', '11.5');
+    lab.textContent = s[1];
+    const note = document.createElementNS(ns, 'text');
+    note.setAttribute('x', x + bw/2); note.setAttribute('y', 128);
+    note.setAttribute('text-anchor', 'middle'); note.setAttribute('fill', css('--text-muted'));
+    note.setAttribute('font-size', '10.5');
+    note.textContent = s[2];
+    g.appendChild(val); g.appendChild(lab); g.appendChild(note);
+    if (i < stages.length - 1) {
+      const ar = document.createElementNS(ns, 'path');
+      const ax1 = x + bw + 4, ax2 = x + bw + gap + 6, ay = 70;
+      ar.setAttribute('d', `M${ax1} ${ay} L${ax2} ${ay}`);
+      ar.setAttribute('stroke', css('--hairline')); ar.setAttribute('stroke-width', '1.5');
+      ar.setAttribute('marker-end', 'url(#arrowhead)');
+      g.appendChild(ar);
+    }
+    svg.appendChild(g);
+  });
+  const defs = document.createElementNS(ns, 'defs');
+  defs.innerHTML = `<marker id="arrowhead" markerWidth="6" markerHeight="6" refX="5" refY="3" orient="auto"><path d="M0 0 L6 3 L0 6 Z" fill="${css('--text-muted')}"/></marker>`;
+  svg.appendChild(defs);
+})();
+
+/* ---------- 2. Per-episode bars ---------- */
+(function() {
+  const rows = [
+    ['Ep 1', 300, 'train', '45r3OyaxvFE'], ['Ep 2', 300, 'train', 'QSPPyA1736U'],
+    ['Ep 3', 300, 'train', 'B2Bon2X1jPQ'], ['Ep 4', 300, 'train', '03qhcshfeMY'],
+    ['Ep 5', 299, 'train', 'lF_QYSm2T-Q'], ['Ep 6', 299, 'train', 'u_Lb6sh9N0M'],
+    ['Ep 7', 300, 'train', 'MWQtXTTAgeM'], ['Ep 8', 300, 'train', 'z6sBvvg_004'],
+    ['Ep 9', 299, 'val', 'zYTPbx83wCQ'], ['Ep 10', 300, 'val', 'wJVeWiqMJ-M'],
+    ['Ep 11', 995, 'test', '5m-Xi8lgvWY'],
+  ];
+  const roleColor = { train: '--series-1', val: '--series-3', test: '--series-2' };
+  const roleName = { train: 'Latih', val: 'Validasi', test: 'Uji' };
+  const svg = $('pervid'); const ns = 'http://www.w3.org/2000/svg';
+  const W = 1040, plotL = 130, plotR = 40, H = 300, top = 10, bottom = 250;
+  const maxV = 1000;
+  const rowH = (bottom - top) / rows.length;
+  const x = v => plotL + (plotR - 0) * 0 + (W - plotL - plotR) * v / maxV;
+  // gridlines
+  [0, 250, 500, 750, 1000].forEach(gv => {
+    const g = document.createElementNS(ns, 'line');
+    g.setAttribute('x1', x(gv)); g.setAttribute('x2', x(gv));
+    g.setAttribute('y1', top); g.setAttribute('y2', bottom);
+    g.setAttribute('stroke', css('--hairline')); g.setAttribute('stroke-width', '1');
+    svg.appendChild(g);
+    const t = document.createElementNS(ns, 'text');
+    t.setAttribute('x', x(gv)); t.setAttribute('y', bottom + 18);
+    t.setAttribute('text-anchor', 'middle'); t.setAttribute('fill', css('--text-muted'));
+    t.setAttribute('font-size', '11');
+    t.textContent = gv === 0 ? '0' : fmt(gv);
+    svg.appendChild(t);
+  });
+  rows.forEach((r, i) => {
+    const [label, v, role, vid] = r;
+    const bh = Math.min(24, rowH - 6);
+    const y = top + i * rowH + (rowH - bh) / 2;
+    const rect = document.createElementNS(ns, 'rect');
+    rect.setAttribute('x', plotL); rect.setAttribute('y', y);
+    rect.setAttribute('width', Math.max(2, x(v) - plotL)); rect.setAttribute('height', bh);
+    rect.setAttribute('rx', 4);
+    rect.setAttribute('fill', css(roleColor[role]));
+    rect.classList.add('bar');
+    attach(rect, [[fmt(v) + ' komentar', null], [label + ' (' + vid + ') — ' + roleName[role], null]]);
+    svg.appendChild(rect);
+    const lab = document.createElementNS(ns, 'text');
+    lab.setAttribute('x', plotL - 8); lab.setAttribute('y', y + bh/2 + 4);
+    lab.setAttribute('text-anchor', 'end'); lab.setAttribute('fill', css('--text-secondary'));
+    lab.setAttribute('font-size', '12');
+    lab.textContent = label;
+    svg.appendChild(lab);
+    const val = document.createElementNS(ns, 'text');
+    val.setAttribute('x', x(v) + 8); val.setAttribute('y', y + bh/2 + 4);
+    val.setAttribute('fill', css('--text-primary')); val.setAttribute('font-size', '12');
+    val.setAttribute('font-weight', '600');
+    val.textContent = fmt(v);
+    svg.appendChild(val);
+  });
+  // table view
+  const tb = $('pervid-table');
+  const thead = tb.createTHead(); const hrow = thead.insertRow();
+  ['Episode', 'Video ID', 'Peran', 'Komentar'].forEach(h => {
+    const th = document.createElement('th'); th.textContent = h; hrow.appendChild(th);
+  });
+  const tbody = tb.createTBody();
+  rows.forEach(r => {
+    const row = tbody.insertRow();
+    [r[0], r[3], roleName[r[2]], fmt(r[1])].forEach((c, j) => {
+      const cell = row.insertCell(); cell.textContent = c; if (j === 3) cell.className = 'num';
+    });
+  });
+})();
+
+/* ---------- 3. Split stacked ---------- */
+(function() {
+  const rows = [
+    ['Latih (#1–8)', 2126, 50], ['Validasi (#9–10)', 539, 20], ['Uji (#11)', 897, 22],
+  ];
+  const svg = $('splits'); const ns = 'http://www.w3.org/2000/svg';
+  const W = 1040, plotL = 130, H = 170, top = 16, bottom = 130;
+  const maxV = 2400;
+  const rowH = (bottom - top) / rows.length;
+  const x = v => plotL + (W - plotL - 60) * v / maxV;
+  [0, 600, 1200, 1800, 2400].forEach(gv => {
+    const g = document.createElementNS(ns, 'line');
+    g.setAttribute('x1', x(gv)); g.setAttribute('x2', x(gv));
+    g.setAttribute('y1', top); g.setAttribute('y2', bottom);
+    g.setAttribute('stroke', css('--hairline'));
+    svg.appendChild(g);
+    const t = document.createElementNS(ns, 'text');
+    t.setAttribute('x', x(gv)); t.setAttribute('y', bottom + 18);
+    t.setAttribute('text-anchor', 'middle'); t.setAttribute('fill', css('--text-muted'));
+    t.setAttribute('font-size', '11'); t.textContent = fmt(gv);
+    svg.appendChild(t);
+  });
+  rows.forEach((r, i) => {
+    const [name, tot, sp] = r;
+    const bh = Math.min(24, rowH - 8);
+    const y = top + i * rowH + (rowH - bh) / 2;
+    const wNon = x(tot - sp) - plotL;
+    const rect0 = document.createElementNS(ns, 'rect');
+    rect0.setAttribute('x', plotL); rect0.setAttribute('y', y);
+    rect0.setAttribute('width', wNon); rect0.setAttribute('height', bh); rect0.setAttribute('rx', 4);
+    rect0.setAttribute('fill', css('--seq-300'));
+    rect0.classList.add('bar');
+    attach(rect0, [[fmt(tot - sp) + ' bukan spoiler', null], [name, null]]);
+    svg.appendChild(rect0);
+    const spW = x(tot) - x(tot - sp) - 2;  // 2px surface gap
+    const rect1 = document.createElementNS(ns, 'rect');
+    rect1.setAttribute('x', x(tot - sp) + 2); rect1.setAttribute('y', y);
+    rect1.setAttribute('width', Math.max(3, spW)); rect1.setAttribute('height', bh);
+    rect1.setAttribute('rx', 2);
+    rect1.setAttribute('fill', css('--series-2'));
+    rect1.classList.add('bar');
+    attach(rect1, [[fmt(sp) + ' spoiler (' + (sp/tot*100).toFixed(1) + '%)', null], [name, null]]);
+    svg.appendChild(rect1);
+    const lab = document.createElementNS(ns, 'text');
+    lab.setAttribute('x', plotL - 8); lab.setAttribute('y', y + bh/2 + 4);
+    lab.setAttribute('text-anchor', 'end'); lab.setAttribute('fill', css('--text-secondary'));
+    lab.setAttribute('font-size', '12'); lab.textContent = name;
+    svg.appendChild(lab);
+    const val = document.createElementNS(ns, 'text');
+    val.setAttribute('x', x(tot) + 8); val.setAttribute('y', y + bh/2 + 4);
+    val.setAttribute('fill', css('--text-primary')); val.setAttribute('font-size', '12');
+    val.setAttribute('font-weight', '600'); val.textContent = fmt(tot);
+    svg.appendChild(val);
+  });
+  const tb = $('splits-table');
+  const thead = tb.createTHead(); const hrow = thead.insertRow();
+  ['Split', 'Bukan spoiler', 'Spoiler', 'Total', 'Proporsi spoiler'].forEach(h => {
+    const th = document.createElement('th'); th.textContent = h; hrow.appendChild(th);
+  });
+  const tbody = tb.createTBody();
+  rows.forEach(r => {
+    const row = tbody.insertRow();
+    [r[0], fmt(r[1]-r[2]), fmt(r[2]), fmt(r[1]), (r[2]/r[1]*100).toFixed(1) + '%'].forEach((c, j) => {
+      const cell = row.insertCell(); cell.textContent = c; if (j > 0) cell.className = 'num';
+    });
+  });
+})();
+
+/* ---------- 4. F1 + CI ---------- */
+(function() {
+  const data = {
+    A: { f1: 0.3953, lo: 0.2558, hi: 0.5200, seeds: [] },
+    B: { f1: 0.4350, lo: 0.2601, hi: 0.5966, seeds: [[42, 0.3448], [43, 0.5714], [44, 0.3889]] },
+  };
+  const svg = $('f1ci'); const ns = 'http://www.w3.org/2000/svg';
+  const W = 1040, H = 330, plotL = 70, plotR = 30, top = 16, bottom = 280;
+  const x = m => m === 'A' ? plotL + (W - plotL - plotR) * 0.28 : plotL + (W - plotL - plotR) * 0.72;
+  const y = v => bottom - (bottom - top) * v / 0.85;
+  [0, 0.1, 0.2, 0.3, 0.4, 0.5, 0.6, 0.7, 0.8].forEach(gv => {
+    const g = document.createElementNS(ns, 'line');
+    g.setAttribute('x1', plotL); g.setAttribute('x2', W - plotR);
+    g.setAttribute('y1', y(gv)); g.setAttribute('y2', y(gv));
+    g.setAttribute('stroke', css('--hairline'));
+    svg.appendChild(g);
+    const t = document.createElementNS(ns, 'text');
+    t.setAttribute('x', plotL - 8); t.setAttribute('y', y(gv) + 4);
+    t.setAttribute('text-anchor', 'end'); t.setAttribute('fill', css('--text-muted'));
+    t.setAttribute('font-size', '11'); t.textContent = gv.toFixed(1).replace('.', ',');
+    svg.appendChild(t);
+  });
+  [['A', data.A, css('--series-1')], ['B', data.B, css('--series-2')]].forEach(([name, d, col]) => {
+    const cx = x(name);
+    const bw = 56;
+    // bar
+    const rect = document.createElementNS(ns, 'rect');
+    rect.setAttribute('x', cx - bw/2); rect.setAttribute('y', y(d.f1));
+    rect.setAttribute('width', bw); rect.setAttribute('height', y(0) - y(d.f1));
+    rect.setAttribute('rx', 4);
+    rect.setAttribute('fill', col);
+    rect.classList.add('bar');
+    const label = name === 'A' ? 'Metode A (TF-IDF + LogReg)' : 'Metode B (IndoBERT, mean 3 seed)';
+    attach(rect, [
+      ['F1 spoiler = ' + d.f1.toFixed(3).replace('.', ','), null],
+      ['CI 95%: [' + d.lo.toFixed(3).replace('.', ',') + ', ' + d.hi.toFixed(3).replace('.', ',') + ']', null],
+      [label, null],
+    ]);
+    svg.appendChild(rect);
+    // CI whisker
+    const ci = document.createElementNS(ns, 'line');
+    ci.setAttribute('x1', cx); ci.setAttribute('x2', cx);
+    ci.setAttribute('y1', y(d.hi)); ci.setAttribute('y2', y(d.lo));
+    ci.setAttribute('stroke', css('--text-secondary')); ci.setAttribute('stroke-width', '2');
+    svg.appendChild(ci);
+    [d.hi, d.lo].forEach(v => {
+      const cap = document.createElementNS(ns, 'line');
+      cap.setAttribute('x1', cx - 10); cap.setAttribute('x2', cx + 10);
+      cap.setAttribute('y1', y(v)); cap.setAttribute('y2', y(v));
+      cap.setAttribute('stroke', css('--text-secondary')); cap.setAttribute('stroke-width', '2');
+      svg.appendChild(cap);
+    });
+    // value label at tip
+    const val = document.createElementNS(ns, 'text');
+    val.setAttribute('x', cx + bw/2 + 8); val.setAttribute('y', y(d.f1) - 4);
+    val.setAttribute('fill', css('--text-primary')); val.setAttribute('font-size', '12.5');
+    val.setAttribute('font-weight', '600');
+    val.textContent = name === 'A' ? '0,395' : '0,435 ± 0,120';
+    svg.appendChild(val);
+    // per-seed dots for B
+    d.seeds.forEach(([seed, f1]) => {
+      const dot = document.createElementNS(ns, 'circle');
+      dot.setAttribute('cx', cx); dot.setAttribute('cy', y(f1));
+      dot.setAttribute('r', 5);
+      dot.setAttribute('fill', css('--text-primary'));
+      dot.setAttribute('stroke', css('--surface-1')); dot.setAttribute('stroke-width', '2');
+      dot.classList.add('bar');
+      attach(dot, [['F1 seed ' + seed + ' = ' + f1.toFixed(3).replace('.', ','), null], ['Metode B per seed', null]]);
+      svg.appendChild(dot);
+      const sl = document.createElementNS(ns, 'text');
+      sl.setAttribute('x', cx + 12); sl.setAttribute('y', y(f1) + 3);
+      sl.setAttribute('fill', css('--text-muted')); sl.setAttribute('font-size', '10');
+      sl.textContent = 'seed ' + seed;
+      svg.appendChild(sl);
+    });
+    // x label
+    const xl = document.createElementNS(ns, 'text');
+    xl.setAttribute('x', cx); xl.setAttribute('y', bottom + 24);
+    xl.setAttribute('text-anchor', 'middle'); xl.setAttribute('fill', css('--text-secondary'));
+    xl.setAttribute('font-size', '12');
+    xl.textContent = name === 'A' ? 'Metode A' : 'Metode B (mean ± std)';
+    svg.appendChild(xl);
+  });
+  const tb = $('f1ci-table');
+  const thead = tb.createTHead(); const hrow = thead.insertRow();
+  ['Metode', 'F1 spoiler', 'CI 95% bootstrap', 'Catatan'].forEach(h => {
+    const th = document.createElement('th'); th.textContent = h; hrow.appendChild(th);
+  });
+  const tbody = tb.createTBody();
+  [['A (TF-IDF + LogReg)', '0,395', '[0,256, 0,520]', 'deterministik, 1 run'],
+   ['B (IndoBERT)', '0,435 ± 0,120', '[0,260, 0,597]', '3 seed: 0,345 / 0,571 / 0,389']].forEach(r => {
+    const row = tbody.insertRow();
+    r.forEach(c => { const cell = row.insertCell(); cell.textContent = c; });
+  });
+})();
+
+/* ---------- 5. Precision / recall ---------- */
+(function() {
+  const data = {
+    A: { p: 0.266, r: 0.773 },
+    B: { p: 0.605, r: 0.364, pR: [0.500, 0.714], rR: [0.227, 0.545] },
+  };
+  const svg = $('pr'); const ns = 'http://www.w3.org/2000/svg';
+  const W = 1040, H = 320, plotL = 70, plotR = 30, top = 16, bottom = 270;
+  const y = v => bottom - (bottom - top) * v / 0.9;
+  const groupX = { p: plotL + (W - plotL - plotR) * 0.27, r: plotL + (W - plotL - plotR) * 0.73 };
+  const bw = 60, inner = 8;
+  [0, 0.2, 0.4, 0.6, 0.8].forEach(gv => {
+    const g = document.createElementNS(ns, 'line');
+    g.setAttribute('x1', plotL); g.setAttribute('x2', W - plotR);
+    g.setAttribute('y1', y(gv)); g.setAttribute('y2', y(gv));
+    g.setAttribute('stroke', css('--hairline'));
+    svg.appendChild(g);
+    const t = document.createElementNS(ns, 'text');
+    t.setAttribute('x', plotL - 8); t.setAttribute('y', y(gv) + 4);
+    t.setAttribute('text-anchor', 'end'); t.setAttribute('fill', css('--text-muted'));
+    t.setAttribute('font-size', '11'); t.textContent = gv.toFixed(1).replace('.', ',');
+    svg.appendChild(t);
+  });
+  [['p', 'Precision spoiler'], ['r', 'Recall spoiler']].forEach(([k, label]) => {
+    const cx = groupX[k];
+    [['A', data.A[k], css('--series-1'), null], ['B', data.B[k], css('--series-2'), data[k + 'R'] || data.B[k + 'R']]].forEach(([name, v, col, range], j) => {
+      const bx = cx + (j === 0 ? -(bw/2 + inner/2) : (inner/2 - bw/2));
+      const rect = document.createElementNS(ns, 'rect');
+      rect.setAttribute('x', bx); rect.setAttribute('y', y(v));
+      rect.setAttribute('width', bw); rect.setAttribute('height', y(0) - y(v));
+      rect.setAttribute('rx', 4); rect.setAttribute('fill', col);
+      rect.classList.add('bar');
+      attach(rect, [[label + ' = ' + v.toFixed(3).replace('.', ','), null], ['Metode ' + name, null]]);
+      svg.appendChild(rect);
+      const val = document.createElementNS(ns, 'text');
+      val.setAttribute('x', bx + bw/2); val.setAttribute('y', y(v) - 6);
+      val.setAttribute('text-anchor', 'middle'); val.setAttribute('fill', css('--text-primary'));
+      val.setAttribute('font-size', '12'); val.setAttribute('font-weight', '600');
+      val.textContent = v.toFixed(3).replace('.', ',');
+      svg.appendChild(val);
+      if (range) {
+        const rl = document.createElementNS(ns, 'line');
+        rl.setAttribute('x1', bx + bw/2); rl.setAttribute('x2', bx + bw/2);
+        rl.setAttribute('y1', y(range[1])); rl.setAttribute('y2', y(range[0]));
+        rl.setAttribute('stroke', css('--text-secondary')); rl.setAttribute('stroke-width', '2');
+        svg.appendChild(rl);
+        [range[0], range[1]].forEach(rv => {
+          const cap = document.createElementNS(ns, 'line');
+          cap.setAttribute('x1', bx + bw/2 - 8); cap.setAttribute('x2', bx + bw/2 + 8);
+          cap.setAttribute('y1', y(rv)); cap.setAttribute('y2', y(rv));
+          cap.setAttribute('stroke', css('--text-secondary')); cap.setAttribute('stroke-width', '2');
+          svg.appendChild(cap);
+        });
+      }
+    });
+    const xl = document.createElementNS(ns, 'text');
+    xl.setAttribute('x', cx); xl.setAttribute('y', bottom + 24);
+    xl.setAttribute('text-anchor', 'middle'); xl.setAttribute('fill', css('--text-secondary'));
+    xl.setAttribute('font-size', '12'); xl.textContent = label;
+    svg.appendChild(xl);
+  });
+})();
+
+/* ---------- 6. Confusion matrices ---------- */
+(function() {
+  const cms = [
+    ['Metode A', [[828, 47], [5, 17]], '5 FN · 47 FP'],
+    ['B seed 42', [[875, 2], [17, 5]], '17 FN · 2 FP'],
+    ['B seed 43', [[870, 8], [10, 12]], '10 FN · 8 FP'],
+    ['B seed 44', [[865, 10], [15, 7]], '15 FN · 7 FP'],
+  ];
+  const grid = $('cm-grid');
+  cms.forEach(([name, cm, note]) => {
+    const card = document.createElement('div');
+    card.style.cssText = 'background:var(--surface-2);border-radius:8px;padding:12px;';
+    const h = document.createElement('div');
+    h.style.cssText = 'font-size:12.5px;font-weight:600;margin-bottom:8px;';
+    h.textContent = name + ' — ' + note;
+    card.appendChild(h);
+    const tbl = document.createElement('table');
+    tbl.style.cssText = 'width:100%;border-collapse:collapse;font-size:12.5px;font-variant-numeric:tabular-nums;';
+    const head = tbl.insertRow();
+    ['', 'Pred 0', 'Pred 1'].forEach((c, j) => {
+      const th = document.createElement('th');
+      th.style.cssText = 'padding:4px;text-align:center;color:var(--text-secondary);font-weight:600;';
+      th.textContent = c;
+      head.appendChild(th);
+    });
+    cm.forEach((rowVals, i) => {
+      const row = tbl.insertRow();
+      const th = document.createElement('th');
+      th.style.cssText = 'padding:4px;text-align:left;color:var(--text-secondary);font-weight:600;';
+      th.textContent = i === 0 ? 'Benar 0' : 'Benar 1';
+      row.appendChild(th);
+      rowVals.forEach((v, j) => {
+        const cell = row.insertCell();
+        cell.style.cssText = 'padding:6px;text-align:center;border-radius:4px;';
+        const correct = (i === j);
+        cell.style.background = correct ? css('--seq-100') : css('--series-2') + '26';
+        cell.textContent = fmt(v);
+        cell.style.fontWeight = (!correct && v > 0) ? '600' : '400';
+      });
+    });
+    card.appendChild(tbl);
+    grid.appendChild(card);
+  });
+})();
+
+/* ---------- 7. Pola kesalahan ---------- */
+(function() {
+  const rows = [
+    ['teks_pendek', 19, 0], ['sindiran', 15, 1],
+    ['menyebut_jalan_cerita_dan_cara', 14, 2], ['tips_mekanik', 11, 2],
+  ];
+  const svg = $('pola'); const ns = 'http://www.w3.org/2000/svg';
+  const W = 1040, plotL = 250, H = 240, top = 14, bottom = 200;
+  const maxV = 22;
+  const rowH = (bottom - top) / rows.length;
+  const x = v => plotL + (W - plotL - 70) * v / maxV;
+  [0, 5, 10, 15, 20].forEach(gv => {
+    const g = document.createElementNS(ns, 'line');
+    g.setAttribute('x1', x(gv)); g.setAttribute('x2', x(gv));
+    g.setAttribute('y1', top); g.setAttribute('y2', bottom);
+    g.setAttribute('stroke', css('--hairline'));
+    svg.appendChild(g);
+    const t = document.createElementNS(ns, 'text');
+    t.setAttribute('x', x(gv)); t.setAttribute('y', bottom + 18);
+    t.setAttribute('text-anchor', 'middle'); t.setAttribute('fill', css('--text-muted'));
+    t.setAttribute('font-size', '11'); t.textContent = gv;
+    svg.appendChild(t);
+  });
+  rows.forEach((r, i) => {
+    const [name, model, lab] = r;
+    const bh = Math.min(24, rowH - 10);
+    const y0 = top + i * rowH + (rowH - bh) / 2;
+    const rect0 = document.createElementNS(ns, 'rect');
+    rect0.setAttribute('x', plotL); rect0.setAttribute('y', y0);
+    rect0.setAttribute('width', x(model) - plotL); rect0.setAttribute('height', bh);
+    rect0.setAttribute('rx', 4); rect0.setAttribute('fill', css('--seq-450'));
+    rect0.classList.add('bar');
+    attach(rect0, [[model + ' galat model', null], [name, null]]);
+    svg.appendChild(rect0);
+    if (lab > 0) {
+      const rect1 = document.createElementNS(ns, 'rect');
+      rect1.setAttribute('x', x(model) + 2); rect1.setAttribute('y', y0);
+      rect1.setAttribute('width', Math.max(3, x(model + lab) - x(model) - 2));
+      rect1.setAttribute('height', bh); rect1.setAttribute('rx', 2);
+      rect1.setAttribute('fill', css('--series-2'));
+      rect1.classList.add('bar');
+      attach(rect1, [[lab + ' galat label', null], [name, null]]);
+      svg.appendChild(rect1);
+    }
+    const lab2 = document.createElementNS(ns, 'text');
+    lab2.setAttribute('x', plotL - 8); lab2.setAttribute('y', y0 + bh/2 + 4);
+    lab2.setAttribute('text-anchor', 'end'); lab2.setAttribute('fill', css('--text-secondary'));
+    lab2.setAttribute('font-size', '12'); lab2.textContent = name;
+    svg.appendChild(lab2);
+    const val = document.createElementNS(ns, 'text');
+    val.setAttribute('x', x(model + lab) + 8); val.setAttribute('y', y0 + bh/2 + 4);
+    val.setAttribute('fill', css('--text-primary')); val.setAttribute('font-size', '12');
+    val.setAttribute('font-weight', '600'); val.textContent = model + lab;
+    svg.appendChild(val);
+  });
+  const tb = $('pola-table');
+  const thead = tb.createTHead(); const hrow = thead.insertRow();
+  ['Pola', 'Galat model', 'Galat label', 'Total'].forEach(h => {
+    const th = document.createElement('th'); th.textContent = h; hrow.appendChild(th);
+  });
+  const tbody = tb.createTBody();
+  rows.forEach(r => {
+    const row = tbody.insertRow();
+    [r[0], r[1], r[2], r[1] + r[2]].forEach((c, j) => {
+      const cell = row.insertCell(); cell.textContent = c; if (j > 0) cell.className = 'num';
+    });
+  });
+})();
+
+/* ---------- 8. Split decision ---------- */
+(function() {
+  const svg = $('splitdec'); const ns = 'http://www.w3.org/2000/svg';
+  const W = 1040, H = 250;
+  // Two rows of stacked segments representing the data composition
+  const schemes = [
+    ['Split per video (dipakai)', [['Latih #1–8 · 2.126', 2126, '--series-1'], ['Val #9–10 · 539', 539, '--series-3'], ['Uji #11 · 897', 897, '--series-2']], 'Tidak ada kebocoran antar split'],
+    ['Split acak 70/30 (ditolak)', [['Latih ±2.794', 2794, '--seq-300'], ['Uji ±1.198', 1198, '--seq-100']], 'Kebocoran: komentar episode sama bisa ada di latih DAN uji'],
+  ];
+  const barH = 40;
+  schemes.forEach((s, i) => {
+    const y0 = 30 + i * 105;
+    const title = document.createElementNS(ns, 'text');
+    title.setAttribute('x', 0); title.setAttribute('y', y0 - 10);
+    title.setAttribute('fill', css('--text-primary')); title.setAttribute('font-size', '13');
+    title.setAttribute('font-weight', '600');
+    title.textContent = s[0];
+    svg.appendChild(title);
+    const total = 3992;
+    const plotW = W - 20;
+    let xx = 0;
+    s[1].forEach(seg => {
+      const [label, v, colVar] = seg;
+      const w = plotW * v / total - 2;
+      const rect = document.createElementNS(ns, 'rect');
+      rect.setAttribute('x', xx + 1); rect.setAttribute('y', y0);
+      rect.setAttribute('width', w); rect.setAttribute('height', barH);
+      rect.setAttribute('rx', 4); rect.setAttribute('fill', css(colVar));
+      rect.classList.add('bar');
+      attach(rect, [[label, null], [s[2], null]]);
+      svg.appendChild(rect);
+      // inline label if fits
+      if (w > 150) {
+        const t = document.createElementNS(ns, 'text');
+        t.setAttribute('x', xx + 1 + w/2); t.setAttribute('y', y0 + barH/2 + 4);
+        t.setAttribute('text-anchor', 'middle');
+        t.setAttribute('fill', colVar === '--seq-100' ? css('--text-primary') : '#ffffff');
+        t.setAttribute('font-size', '11.5'); t.setAttribute('font-weight', '600');
+        t.textContent = label;
+        svg.appendChild(t);
+      }
+      xx += plotW * v / total;
+    });
+    const note = document.createElementNS(ns, 'text');
+    note.setAttribute('x', 0); note.setAttribute('y', y0 + barH + 20);
+    note.setAttribute('fill', css('--text-secondary')); note.setAttribute('font-size', '11.5');
+    note.textContent = s[2];
+    svg.appendChild(note);
+  });
+  const foot = document.createElementNS(ns, 'text');
+  foot.setAttribute('x', 0); foot.setAttribute('y', 245);
+  foot.setAttribute('fill', css('--text-muted')); foot.setAttribute('font-size', '11');
+  foot.textContent = 'Total data 3.992 komentar — target 7.000/3.000 tidak tercapai tanpa penarikan tambahan + pelabelan manual ulang';
+  svg.appendChild(foot);
+})();
+</script>
+</body>
+</html>
